@@ -1,10 +1,13 @@
 from flask import Blueprint, request, jsonify
+from flask_jwt_extended import jwt_required # Keep for other routes
 from src.models.database import db, RuntimeEngine
+from src.decorators import admin_required # Import the custom decorator
 import uuid
 
 runtime_bp = Blueprint('runtime', __name__)
 
 @runtime_bp.route('/runtime-engines', methods=['GET'])
+@jwt_required()
 def get_runtime_engines():
     """Get all runtime engines"""
     try:
@@ -20,6 +23,7 @@ def get_runtime_engines():
         }), 500
 
 @runtime_bp.route('/runtime-engines', methods=['POST'])
+@jwt_required()
 def create_runtime_engine():
     """Create a new runtime engine"""
     try:
@@ -68,6 +72,7 @@ def create_runtime_engine():
         }), 500
 
 @runtime_bp.route('/runtime-engines/<engine_id>', methods=['GET'])
+@jwt_required()
 def get_runtime_engine(engine_id):
     """Get a specific runtime engine"""
     try:
@@ -83,6 +88,7 @@ def get_runtime_engine(engine_id):
         }), 500
 
 @runtime_bp.route('/runtime-engines/<engine_id>', methods=['PUT'])
+@jwt_required()
 def update_runtime_engine(engine_id):
     """Update a runtime engine"""
     try:
@@ -118,6 +124,7 @@ def update_runtime_engine(engine_id):
         }), 500
 
 @runtime_bp.route('/runtime-engines/<engine_id>/health', methods=['GET'])
+@jwt_required()
 def check_runtime_engine_health(engine_id):
     """Check the health status of a runtime engine"""
     try:
@@ -149,6 +156,7 @@ def check_runtime_engine_health(engine_id):
         }), 500
 
 @runtime_bp.route('/runtime-engines/<engine_id>/metrics', methods=['GET'])
+@jwt_required()
 def get_runtime_engine_metrics(engine_id):
     """Get performance metrics for a runtime engine"""
     try:
@@ -190,6 +198,7 @@ def get_runtime_engine_metrics(engine_id):
         }), 500
 
 @runtime_bp.route('/runtime-engines/initialize-defaults', methods=['POST'])
+@admin_required # Use the custom decorator, which includes JWT verification
 def initialize_default_engines():
     """Initialize the default runtime engines"""
     try:

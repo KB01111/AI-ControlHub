@@ -1,4 +1,5 @@
 from flask import Blueprint, request, jsonify
+from flask_jwt_extended import jwt_required
 from src.models.database import db, Tenant, User
 from werkzeug.security import generate_password_hash
 import uuid
@@ -6,6 +7,7 @@ import uuid
 tenant_bp = Blueprint('tenant', __name__)
 
 @tenant_bp.route('/tenants', methods=['GET'])
+@jwt_required()
 def get_tenants():
     """Get all tenants"""
     try:
@@ -21,6 +23,7 @@ def get_tenants():
         }), 500
 
 @tenant_bp.route('/tenants', methods=['POST'])
+@jwt_required()
 def create_tenant():
     """Create a new tenant"""
     try:
@@ -65,6 +68,7 @@ def create_tenant():
         }), 500
 
 @tenant_bp.route('/tenants/<tenant_id>', methods=['GET'])
+@jwt_required()
 def get_tenant(tenant_id):
     """Get a specific tenant"""
     try:
@@ -80,6 +84,7 @@ def get_tenant(tenant_id):
         }), 500
 
 @tenant_bp.route('/tenants/<tenant_id>', methods=['PUT'])
+@jwt_required()
 def update_tenant(tenant_id):
     """Update a tenant"""
     try:
@@ -111,6 +116,7 @@ def update_tenant(tenant_id):
         }), 500
 
 @tenant_bp.route('/tenants/<tenant_id>', methods=['DELETE'])
+@jwt_required()
 def delete_tenant(tenant_id):
     """Delete a tenant"""
     try:
@@ -140,6 +146,7 @@ def delete_tenant(tenant_id):
         }), 500
 
 @tenant_bp.route('/tenants/<tenant_id>/users', methods=['GET'])
+@jwt_required()
 def get_tenant_users(tenant_id):
     """Get all users for a tenant"""
     try:
@@ -157,6 +164,7 @@ def get_tenant_users(tenant_id):
         }), 500
 
 @tenant_bp.route('/tenants/<tenant_id>/users', methods=['POST'])
+@jwt_required()
 def create_tenant_user(tenant_id):
     """Create a new user for a tenant"""
     try:

@@ -1,4 +1,5 @@
 from flask import Blueprint, request, jsonify
+from flask_jwt_extended import jwt_required
 from src.models.database import db, Workflow, WorkflowExecution, RuntimeEngine
 from datetime import datetime
 import uuid
@@ -6,6 +7,7 @@ import uuid
 workflow_bp = Blueprint('workflow', __name__)
 
 @workflow_bp.route('/workflows', methods=['GET'])
+@jwt_required()
 def get_workflows():
     """Get all workflows with optional tenant filtering"""
     try:
@@ -27,6 +29,7 @@ def get_workflows():
         }), 500
 
 @workflow_bp.route('/workflows', methods=['POST'])
+@jwt_required()
 def create_workflow():
     """Create a new workflow"""
     try:
@@ -77,6 +80,7 @@ def create_workflow():
         }), 500
 
 @workflow_bp.route('/workflows/<workflow_id>', methods=['GET'])
+@jwt_required()
 def get_workflow(workflow_id):
     """Get a specific workflow"""
     try:
@@ -92,6 +96,7 @@ def get_workflow(workflow_id):
         }), 500
 
 @workflow_bp.route('/workflows/<workflow_id>', methods=['PUT'])
+@jwt_required()
 def update_workflow(workflow_id):
     """Update a workflow"""
     try:
@@ -125,6 +130,7 @@ def update_workflow(workflow_id):
         }), 500
 
 @workflow_bp.route('/workflows/<workflow_id>/execute', methods=['POST'])
+@jwt_required()
 def execute_workflow(workflow_id):
     """Execute a workflow"""
     try:
@@ -159,6 +165,7 @@ def execute_workflow(workflow_id):
         }), 500
 
 @workflow_bp.route('/workflows/<workflow_id>/executions', methods=['GET'])
+@jwt_required()
 def get_workflow_executions(workflow_id):
     """Get all executions for a workflow"""
     try:
@@ -178,6 +185,7 @@ def get_workflow_executions(workflow_id):
         }), 500
 
 @workflow_bp.route('/executions/<execution_id>', methods=['GET'])
+@jwt_required()
 def get_execution(execution_id):
     """Get a specific execution"""
     try:
@@ -193,6 +201,7 @@ def get_execution(execution_id):
         }), 500
 
 @workflow_bp.route('/executions/<execution_id>/status', methods=['PUT'])
+@jwt_required()
 def update_execution_status(execution_id):
     """Update execution status (used by runtime engines)"""
     try:
@@ -231,6 +240,7 @@ def update_execution_status(execution_id):
         }), 500
 
 @workflow_bp.route('/workflows/<workflow_id>/clone', methods=['POST'])
+@jwt_required()
 def clone_workflow(workflow_id):
     """Clone a workflow"""
     try:
