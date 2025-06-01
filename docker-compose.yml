@@ -1,0 +1,184 @@
+version: '3.8'
+
+services:
+  # Database Services
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: ai_control_hub
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./deployment/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  # Message Broker
+  nats:
+    image: nats:2.10-alpine
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    command: ["--jetstream", "--store_dir=/data"]
+    volumes:
+      - nats_data:/data
+
+  # HelixDB (using PostgreSQL with vector extensions for now)
+  helixdb:
+    image: pgvector/pgvector:pg15
+    environment:
+      POSTGRES_DB: helixdb
+      POSTGRES_USER: helix
+      POSTGRES_PASSWORD: helix
+    ports:
+      - "5433:5432"
+    volumes:
+      - helixdb_data:/var/lib/postgresql/data
+
+  # MindsDB
+  mindsdb:
+    image: mindsdb/mindsdb:latest
+    ports:
+      - "47334:47334"
+      - "47335:47335"
+    volumes:
+      - mindsdb_data:/root/mindsdb_storage
+    environment:
+      - MINDSDB_STORAGE_PATH=/root/mindsdb_storage
+
+  # Monitoring Stack
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+
+  # Backend Services
+  backend:
+    build: ./backend
+    ports:
+      - "5000:5000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/ai_control_hub
+      - REDIS_URL=redis://redis:6379
+      - NATS_URL=nats://nats:4222
+      - HELIXDB_URL=postgresql://helix:helix@helixdb:5432/helixdb
+      - MINDSDB_URL=http://mindsdb:47334
+    depends_on:
+      - postgres
+      - redis
+      - nats
+      - helixdb
+      - mindsdb
+    volumes:
+      - ./backend:/app
+      - ./docs:/app/docs
+
+  # Frontend
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:5000
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+  # Runtime Engines
+  langgraph-runtime:
+    build: ./runtime-engines/langgraph
+    ports:
+      - "8001:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/ai_control_hub
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  crewai-runtime:
+    build: ./runtime-engines/crewai
+    ports:
+      - "8002:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/ai_control_hub
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  mastra-runtime:
+    build: ./runtime-engines/mastra
+    ports:
+      - "8003:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/ai_control_hub
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  julep-runtime:
+    build: ./runtime-engines/julep
+    ports:
+      - "8004:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/ai_control_hub
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  # Meta-Supervisor
+  meta-supervisor:
+    build: ./meta-supervisor
+    ports:
+      - "8005:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/ai_control_hub
+      - REDIS_URL=redis://redis:6379
+      - NATS_URL=nats://nats:4222
+      - MINDSDB_URL=http://mindsdb:47334
+    depends_on:
+      - postgres
+      - redis
+      - nats
+      - mindsdb
+
+volumes:
+  postgres_data:
+  redis_data:
+  nats_data:
+  helixdb_data:
+  mindsdb_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  default:
+    name: ai-control-hub-network
+
