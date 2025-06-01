@@ -5,11 +5,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from flask import Flask, send_from_directory
 from flask_cors import CORS
+from flask_jwt_extended import JWTManager
+from flask_migrate import Migrate # Import Migrate
 from src.models.database import db
 from src.routes.user import user_bp
 from src.routes.tenant import tenant_bp
 from src.routes.workflow import workflow_bp
 from src.routes.runtime import runtime_bp
+from src.routes.auth import auth_bp
 
 app = Flask(__name__, static_folder=os.path.join(os.path.dirname(__file__), 'static'))
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'ai-control-hub-secret-key-change-in-production')
@@ -17,11 +20,16 @@ app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'ai-control-hub-secret-key-ch
 # Enable CORS for frontend communication
 CORS(app)
 
+# Configure JWT
+app.config["JWT_SECRET_KEY"] = app.config['SECRET_KEY']  # Use existing secret key
+jwt = JWTManager(app)
+
 # Register blueprints
 app.register_blueprint(user_bp, url_prefix='/api')
 app.register_blueprint(tenant_bp, url_prefix='/api')
 app.register_blueprint(workflow_bp, url_prefix='/api')
 app.register_blueprint(runtime_bp, url_prefix='/api')
+app.register_blueprint(auth_bp, url_prefix='/api')
 
 # Database configuration for PostgreSQL
 database_url = os.getenv('DATABASE_URL', 'postgresql://postgres:postgres@localhost:5432/ai_control_hub')
@@ -33,9 +41,7 @@ app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
 }
 
 db.init_app(app)
-
-with app.app_context():
-    db.create_all()
+migrate = Migrate(app, db) # Initialize Migrate
 
 @app.route('/', defaults={'path': ''})
 @app.route('/<path:path>')
